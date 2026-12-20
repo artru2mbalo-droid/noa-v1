@@ -874,7 +874,10 @@
           ? escapeHtml(reply).replace(/\n/g, '<br/>')
           : 'ขออภัย ไม่สามารถดึงคำตอบจาก AI API ได้ กรุณาตรวจสอบการตั้งค่าในหน้า Admin';
       } catch (err) {
-        thinking.innerHTML = `ไม่สามารถเชื่อมต่อ AI API ได้ในขณะนี้ (${escapeHtml(err.message)}) — แนะนำให้ทบทวนเนื้อหาจากโมดูลด้านบนหรือเปิดดูตัวเลือก A–D`;
+        const isBusy = /(high demand|overloaded|temporar|try again later|rate limit|503|429)/i.test(err.message);
+        thinking.innerHTML = isBusy
+          ? 'ขออภัยครับ ขณะนี้เซิร์ฟเวอร์ AI มีผู้ใช้งานหนาแน่นชั่วคราว (ลองสลับโมเดลสำรองให้อัตโนมัติแล้ว) กรุณารอสักครู่แล้วลองส่งข้อความใหม่อีกครั้งครับ'
+          : `ไม่สามารถเชื่อมต่อ AI API ได้ในขณะนี้ (${escapeHtml(err.message)}) — แนะนำให้ทบทวนเนื้อหาจากโมดูลด้านบนหรือเปิดดูตัวเลือก A–D`;
       }
       return;
     }
@@ -977,6 +980,23 @@
 
     // Verify form
     $('#verify-form').addEventListener('submit', handleVerify);
+
+    // Floating scroll-to-bottom dropdown icon button
+    const chatBox = $('#chat-messages');
+    const scrollBtn = $('#btn-scroll-bottom');
+    if (chatBox && scrollBtn) {
+      const updateScrollBtn = () => {
+        const distFromBottom = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight;
+        scrollBtn.hidden = distFromBottom < 80;
+      };
+      chatBox.addEventListener('scroll', updateScrollBtn, { passive: true });
+      scrollBtn.addEventListener('click', () => {
+        chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+      });
+      new MutationObserver(() => {
+        setTimeout(updateScrollBtn, 60);
+      }).observe(chatBox, { childList: true, subtree: true });
+    }
 
     showWelcome();
   }

@@ -86,6 +86,19 @@
       <section class="tab-panel active" id="tab-chat">
         <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
 
+        <button
+          type="button"
+          id="btn-scroll-bottom"
+          class="scroll-bottom-btn"
+          title="เลื่อนลงข้อความล่าสุด"
+          aria-label="เลื่อนลงข้อความล่าสุด"
+          hidden
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
         <div class="chat-composer">
           <div class="quick-actions" id="quick-actions"></div>
           <form id="chat-form" class="composer-form">

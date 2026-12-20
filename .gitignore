@@ -1,0 +1,5 @@
+# Local backups and exported credentials (NEVER commit to public repo)
+ไฟล์สำรองข้อมูล/
+*Backup*.json
+*.env
+.env.*

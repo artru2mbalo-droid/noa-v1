@@ -127,22 +127,62 @@ window.NOA_AI = (function () {
     return String(text).trim();
   }
 
+  function isTransientError(errMsg) {
+    return /(high demand|overloaded|temporar|try again later|rate limit|quota|resource_exhausted|unavailable|503|429|500|502|504)/i.test(String(errMsg || ''));
+  }
+
+  function buildCandidateChain(cfg) {
+    const chain = [];
+    const pushUnique = (provider, model, apiKey) => {
+      if (!apiKey || !model) return;
+      const cleanModel = String(model).trim().replace(/^models\//, '');
+      if (!chain.some(c => c.provider === provider && c.model === cleanModel)) {
+        chain.push({ provider, model: cleanModel, apiKey });
+      }
+    };
+
+    if (cfg.aiProvider === 'openai') {
+      pushUnique('openai', cfg.openaiModel, cfg.openaiKey);
+      ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o'].forEach(m => pushUnique('openai', m, cfg.openaiKey));
+      pushUnique('gemini', cfg.geminiModel, cfg.geminiKey);
+      ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'].forEach(m => pushUnique('gemini', m, cfg.geminiKey));
+    } else {
+      pushUnique('gemini', cfg.geminiModel, cfg.geminiKey);
+      ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-3.8-flash'].forEach(m => pushUnique('gemini', m, cfg.geminiKey));
+      pushUnique('openai', cfg.openaiModel, cfg.openaiKey);
+      ['gpt-4o-mini', 'gpt-4o'].forEach(m => pushUnique('openai', m, cfg.openaiKey));
+    }
+    return chain;
+  }
+
   async function generateText(prompt, override) {
     const cfg = getActiveConfig(override);
     if (cfg.aiProvider === 'none') {
       throw new Error('AI API ถูกปิดใช้งาน');
     }
 
-    if (cfg.aiProvider === 'openai') {
-      if (cfg.openaiKey) return callOpenAI(prompt, cfg.openaiKey, cfg.openaiModel);
-      if (cfg.geminiKey) return callGemini(prompt, cfg.geminiKey, cfg.geminiModel);
-      throw new Error('ยังไม่ได้ตั้งค่า OpenAI API Key');
+    const candidates = buildCandidateChain(cfg);
+    if (!candidates.length) {
+      throw new Error('ยังไม่ได้ตั้งค่า API Key');
     }
 
-    // Default: gemini (auto-fallback to OpenAI if only OpenAI key is set)
-    if (cfg.geminiKey) return callGemini(prompt, cfg.geminiKey, cfg.geminiModel);
-    if (cfg.openaiKey) return callOpenAI(prompt, cfg.openaiKey, cfg.openaiModel);
-    throw new Error('ยังไม่ได้ตั้งค่า Gemini API Key');
+    let lastErr = null;
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      try {
+        if (c.provider === 'openai') {
+          return await callOpenAI(prompt, c.apiKey, c.model);
+        }
+        return await callGemini(prompt, c.apiKey, c.model);
+      } catch (err) {
+        lastErr = err;
+        // Stop immediately on auth/key errors unless another provider exists
+        if (!isTransientError(err.message) && candidates.every(x => x.provider === c.provider)) {
+          throw err;
+        }
+      }
+    }
+    throw lastErr || new Error('ไม่สามารถเชื่อมต่อ AI API ได้ในขณะนี้');
   }
 
   async function testConnection(override) {
