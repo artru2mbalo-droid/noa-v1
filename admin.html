@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal — Narong Online Academy V7.1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- ADMIN SIGN-IN GATE -->
+  <div id="admin-login-view" class="login-screen">
+    <div class="login-card">
+      <div class="brand" style="justify-content:center; margin-bottom:10px;">
+        <div class="brand-mark">NI</div>
+        <div>
+          <div class="brand-title" style="color:var(--navy-900);">NARONG</div>
+          <div class="brand-sub" style="color:var(--gold-600);">ADMIN PORTAL</div>
+        </div>
+      </div>
+      <h2 class="login-title">ลงชื่อเข้าใช้สำหรับผู้ดูแลระบบ</h2>
+      <p class="muted" style="text-align:center; margin-bottom:16px;">
+        พื้นที่จัดการข้อมูลผู้เรียน ฐานข้อมูลเกียรติบัตร (19 คอลัมน์) และการตั้งค่า Google Sheets / AI
+      </p>
+      <form id="admin-login-form" class="login-form">
+        <label class="field">
+          <span>ชื่อผู้ใช้ (Username)</span>
+          <input type="text" id="login-user" autocomplete="username" placeholder="admin" required />
+        </label>
+        <label class="field">
+          <span>รหัสผ่าน (Password)</span>
+          <input type="password" id="login-pass" autocomplete="current-password" placeholder="กรอกรหัสผ่านผู้ดูแลระบบ" required />
+        </label>
+        <div id="login-error" class="inline-msg err"></div>
+        <button type="submit" class="btn btn-primary btn-block">เข้าสู่แดชบอร์ด Admin</button>
+      </form>
+      <div class="login-hint">
+        <strong>ค่าเริ่มต้นสำหรับทดลอง (MVP):</strong> Username <code>admin</code> / Password <code>NOA2026</code><br/>
+        <span class="muted">เปลี่ยนรหัสผ่านได้ทันทีหลังเข้าสู่ระบบในแท็บตั้งค่า (สำหรับ Production ให้ย้ายไปใช้ Supabase Auth + RLS)</span>
+      </div>
+      <div style="text-align:center; margin-top:14px;">
+        <a href="index.html" class="back-link">← กลับไปหน้าห้องเรียนผู้เรียน</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD SHELL -->
+  <div id="admin-app" class="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">NI</div>
+        <div>
+          <div class="brand-title">NARONG</div>
+          <div class="brand-sub">ADMIN CONSOLE</div>
+        </div>
+      </div>
+      <p class="brand-motto">ระบบจัดการหลังบ้านสถาบัน</p>
+
+      <nav class="nav-tabs" aria-label="Admin navigation">
+        <button class="nav-btn active" data-tab="records">
+          <span>📊</span> ฐานข้อมูล (19 คอลัมน์)
+        </button>
+        <button class="nav-btn" data-tab="verify">
+          <span>🔎</span> ตรวจสอบเกียรติบัตร
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <span>⚙️</span> เชื่อมต่อ Google Sheets &amp; AI
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="index.html" class="btn btn-outline-light btn-sm btn-block" style="text-decoration:none;">
+          ↗ เปิดหน้าผู้เรียน
+        </a>
+        <button id="btn-admin-logout" class="btn btn-gold btn-sm btn-block">
+          ออกจากระบบ (Logout)
+        </button>
+        <div class="version-note">Admin Role • Version 7.1</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button id="btn-toggle-sidebar" class="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+        <div>
+          <h1 id="topbar-title" class="topbar-title">แดชบอร์ด &amp; ฐานข้อมูลเกียรติบัตร (19 คอลัมน์)</h1>
+          <p class="topbar-sub">เฉพาะผู้ดูแลระบบ (Admin) • จัดการข้อมูลผู้เรียน, สถานะเกียรติบัตร และ Google Sheets</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-dot-wrap" id="sheets-status-indicator" title="สถานะ Google Sheets">
+            <span class="status-dot offline"></span> Sheets: Local TSV
+          </span>
+        </div>
+      </header>
+
+      <!-- TAB 1: RECORDS & DASHBOARD -->
+      <section class="tab-panel active" id="tab-records">
+        <div class="panel-header">
+          <div>
+            <h2>ทะเบียนข้อมูลเกียรติบัตร (19 คอลัมน์: V7.1 + Phone)</h2>
+            <p class="muted">แสดงข้อมูลครบทั้ง Email และเบอร์โทรศัพท์ผู้เรียน — ห้ามเปิดเผยแก่บุคคลภายนอก</p>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-refresh-records" class="btn btn-outline">↻ รีเฟรช / ดึงจาก Sheets</button>
+            <button id="btn-copy-all-tsv" class="btn btn-outline">คัดลอกทั้งหมด (TSV)</button>
+            <button id="btn-export-csv" class="btn btn-primary">ดาวน์โหลด CSV</button>
+            <button id="btn-sync-pending" class="btn btn-gold">Sync รายการที่รอไป Google Sheets</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">เกียรติบัตรที่ออกแล้ว</div>
+            <div class="stat-value" id="stat-total-certs">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">บันทึกขึ้น Sheets แล้ว</div>
+            <div class="stat-value" id="stat-recorded">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">รอส่งออก / Local</div>
+            <div class="stat-value" id="stat-ready">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">คะแนนเฉลี่ย</div>
+            <div class="stat-value" id="stat-avg-score">-</div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="filter-bar">
+          <input type="search" id="admin-search" name="noa_cert_filter_q" autocomplete="off" data-lpignore="true" placeholder="ค้นหาชื่อผู้เรียน, Certificate ID, Email, เบอร์โทร หรือชื่อคอร์ส..." />
+          <select id="admin-filter-status">
+            <option value="">ทุกสถานะเกียรติบัตร</option>
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="SUPERSEDED">SUPERSEDED</option>
+            <option value="REVOKED">REVOKED</option>
+          </select>
+          <select id="admin-filter-sync">
+            <option value="">ทุกสถานะ Sync</option>
+            <option value="RECORDED">RECORDED</option>
+            <option value="RECORD_READY">READY (รอส่ง)</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="records-table">
+            <thead>
+              <tr>
+                <th>จัดการ</th>
+                <th>Certificate ID</th>
+                <th>Completion Date</th>
+                <th>Learner Full Name</th>
+                <th>Email</th>
+                <th>Course Title</th>
+                <th>Subject Category</th>
+                <th>Duration</th>
+                <th>Test Question Count</th>
+                <th>Score</th>
+                <th>Percentage</th>
+                <th>Result</th>
+                <th>Instructor</th>
+                <th>Academy</th>
+                <th>Certificate Status</th>
+                <th>Name Confirmed</th>
+                <th>Certificate Image URL</th>
+                <th>QR Verification URL</th>
+                <th>Remark</th>
+                <th>Phone</th>
+              </tr>
+            </thead>
+            <tbody id="records-tbody"></tbody>
+          </table>
+        </div>
+        <div id="records-empty" class="empty-state">
+          ยังไม่มีข้อมูลเกียรติบัตรที่ตรงเงื่อนไข
+        </div>
+      </section>
+
+      <!-- TAB 2: VERIFY -->
+      <section class="tab-panel" id="tab-verify">
+        <div class="verify-card">
+          <h2>ตรวจสอบเกียรติบัตร (Admin Full Detail)</h2>
+          <p class="muted">กรอก <strong>Certificate ID</strong> เพื่อตรวจสอบข้อมูลฉบับเต็มรวม Email และเบอร์โทร</p>
+          <form id="verify-form" class="verify-form">
+            <input type="text" id="verify-input" placeholder="เช่น NOA-20261220-MKT10H-001" required />
+            <button type="submit" class="btn btn-primary">ตรวจสอบ</button>
+          </form>
+          <div id="verify-result" class="verify-result"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="settings-grid">
+          <div class="card">
+            <h3>1. เชื่อมต่อ Google Sheets (Auto-Sync 19 คอลัมน์)</h3>
+            <p class="muted">
+              วาง Web App URL จาก Google Apps Script (ไฟล์ <code>apps-script/Code.gs</code>) เพื่อให้ระบบส่งแถวข้อมูลอัตโนมัติหลังออกเกียรติบัตร
+            </p>
+            <label class="field">
+              <span>Google Apps Script Web App URL</span>
+              <input type="url" id="setting-sheets-url" placeholder="https://script.google.com/macros/s/.../exec" />
+            </label>
+            <div class="btn-row">
+              <button id="btn-save-sheets" class="btn btn-primary">บันทึก URL</button>
+              <button id="btn-test-sheets" class="btn btn-outline">ทดสอบการเชื่อมต่อ</button>
+            </div>
+            <div id="sheets-test-msg" class="inline-msg"></div>
+          </div>
+
+          <div class="card">
+            <h3>2. ตั้งค่าระบบเกียรติบัตร (Template Rules V7.1)</h3>
+            <p class="muted">
+              ใช้ไฟล์ต้นฉบับทางการ <code>NOA_Certificate_Form.webp</code> แบบ Fill-in-Only 5 ฟิลด์ (ไม่แก้ไขโลโก้ กรอบ ตราประทับ และลายเซ็น)
+            </p>
+            <label class="field">
+              <span>รูปแบบชื่อผู้สอนมาตรฐาน (Instructor)</span>
+              <select id="setting-instructor">
+                <option value="Dr. Narong Tomcharoen">Dr. Narong Tomcharoen (ตามไฟล์ที่ 1)</option>
+                <option value="Dr.Narong Tomcharoen">Dr.Narong Tomcharoen (ตามไฟล์ที่ 2 และลายเซ็น)</option>
+              </select>
+            </label>
+            <label class="field checkbox-field">
+              <input type="checkbox" id="setting-replace-duration" />
+              <span>แทนที่ข้อความ <code>Unlimited Duration</code> บนฟอร์มด้วย Duration จริงของคอร์ส</span>
+            </label>
+            <div class="btn-row">
+              <button id="btn-save-cert-settings" class="btn btn-primary">บันทึกการตั้งค่า</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>3. โหมด AI Coach (รองรับทุกโมเดล Gemini &amp; ChatGPT)</h3>
+            <p class="muted">เก็บ API Key ไว้เฉพาะในเบราว์เซอร์นี้เท่านั้น — ดึงรายชื่อโมเดลจริงจาก API หรือพิมพ์ชื่อโมเดลใหม่เองได้ทันที (สำหรับ Production ให้ย้ายไปเก็บฝั่ง Server)</p>
+            <label class="field">
+              <span>ผู้ให้บริการหลัก (Active Provider)</span>
+              <select id="setting-ai-provider">
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI (ChatGPT)</option>
+                <option value="none">ปิดใช้งาน (ใช้โหมดในเครื่อง)</option>
+              </select>
+            </label>
+
+            <div class="chat-card" style="margin-top:4px;">
+              <strong>Google Gemini</strong>
+              <label class="field" style="margin-top:6px;">
+                <span>Gemini API Key</span>
+                <input type="password" id="setting-gemini-key" name="noa_gemini_key" autocomplete="new-password" data-lpignore="true" placeholder="AIza..." />
+              </label>
+              <label class="field" style="margin-top:6px;">
+                <span>เลือกหรือพิมพ์ชื่อโมเดล Gemini</span>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" id="setting-gemini-model" list="gemini-models-list" placeholder="gemini-3.8-flash" style="flex:1;" />
+                  <button type="button" id="btn-fetch-gemini-models" class="btn btn-outline btn-sm">🔄 ดึงโมเดล</button>
+                </div>
+                <datalist id="gemini-models-list"></datalist>
+              </label>
+            </div>
+
+            <div class="chat-card" style="margin-top:4px;">
+              <strong>OpenAI (ChatGPT)</strong>
+              <label class="field" style="margin-top:6px;">
+                <span>OpenAI API Key</span>
+                <input type="password" id="setting-openai-key" name="noa_openai_key" autocomplete="new-password" data-lpignore="true" placeholder="sk-..." />
+              </label>
+              <label class="field" style="margin-top:6px;">
+                <span>เลือกหรือพิมพ์ชื่อโมเดล OpenAI</span>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" id="setting-openai-model" list="openai-models-list" placeholder="gpt-4o-mini" style="flex:1;" />
+                  <button type="button" id="btn-fetch-openai-models" class="btn btn-outline btn-sm">🔄 ดึงโมเดล</button>
+                </div>
+                <datalist id="openai-models-list"></datalist>
+              </label>
+            </div>
+
+            <div class="btn-row">
+              <button id="btn-save-ai" class="btn btn-primary">บันทึกการตั้งค่า AI</button>
+              <button id="btn-test-ai" class="btn btn-gold">ทดสอบการเชื่อมต่อ</button>
+              <button id="btn-clear-ai" class="btn btn-outline">ลบ Key ทั้งหมด</button>
+            </div>
+            <div id="ai-test-msg" class="inline-msg"></div>
+          </div>
+
+          <div class="card">
+            <h3>4. เปลี่ยนรหัสผ่าน Admin (MVP)</h3>
+            <p class="muted">จัดเก็บรหัสผ่านแบบ SHA-256 Hash ในเบราว์เซอร์</p>
+            <label class="field">
+              <span>รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</span>
+              <input type="password" id="setting-new-pass" placeholder="ระบุรหัสผ่านใหม่" />
+            </label>
+            <label class="field">
+              <span>ยืนยันรหัสผ่านใหม่</span>
+              <input type="password" id="setting-new-pass2" placeholder="กรอกอีกครั้ง" />
+            </label>
+            <div class="btn-row">
+              <button id="btn-change-pass" class="btn btn-primary">เปลี่ยนรหัสผ่าน</button>
+            </div>
+            <div id="pass-msg" class="inline-msg"></div>
+          </div>
+
+          <div class="card">
+            <h3>5. สำรองข้อมูลทะเบียน (Backup)</h3>
+            <p class="muted">สำรองข้อมูลทะเบียนเกียรติบัตรทั้งหมดเป็นไฟล์ JSON หรือ CSV</p>
+            <div class="btn-row">
+              <button id="btn-export-json" class="btn btn-outline">สำรองข้อมูล (JSON)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

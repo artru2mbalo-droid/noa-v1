@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Narong Online Academy — Chat Learning Platform V7.1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">NI</div>
+        <div>
+          <div class="brand-title">NARONG</div>
+          <div class="brand-sub">ONLINE ACADEMY</div>
+        </div>
+      </div>
+      <p class="brand-motto">Learn Anytime, Anywhere, Anything</p>
+
+      <nav class="nav-tabs" aria-label="Main navigation">
+        <button class="nav-btn active" data-tab="chat">
+          <span>💬</span> แชทเรียน &amp; แบบทดสอบ
+        </button>
+        <button class="nav-btn" data-tab="verify">
+          <span>🔎</span> ตรวจสอบเกียรติบัตร
+        </button>
+      </nav>
+
+      <!-- Workflow State Machine -->
+      <section class="sidebar-card">
+        <div class="sidebar-card-title">สถานะการเรียน (V7.1 State)</div>
+        <div id="state-badge" class="state-pill">COURSE_DESIGN</div>
+        <ol class="state-stepper" id="state-stepper">
+          <li data-state="COURSE_DESIGN">ออกแบบคอร์ส</li>
+          <li data-state="LEARNING">กำลังเรียน</li>
+          <li data-state="REVIEW">ทบทวน / เลือกสอบ</li>
+          <li data-state="TESTING">ทำแบบทดสอบ</li>
+          <li data-state="PASSED">ผลสอบผ่าน (≥60%)</li>
+          <li data-state="DATA_CONFIRMED">ยืนยันข้อมูล 14 ฟิลด์</li>
+          <li data-state="CERTIFICATE_ISSUED">ออกเกียรติบัตรแล้ว</li>
+          <li data-state="RECORD_READY">เตรียมบันทึกข้อมูล</li>
+          <li data-state="RECORDED">บันทึกสำเร็จ</li>
+        </ol>
+      </section>
+
+      <!-- Current Course Info -->
+      <section class="sidebar-card" id="active-course-card" hidden>
+        <div class="sidebar-card-title">คอร์สปัจจุบัน</div>
+        <div id="active-course-code" class="course-code-badge"></div>
+        <div id="active-course-title" class="course-mini-title"></div>
+        <div id="active-course-meta" class="course-mini-meta"></div>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="course-progress-bar" style="width: 0%"></div>
+        </div>
+        <div id="course-progress-text" class="progress-text">0%</div>
+      </section>
+
+      <div class="sidebar-footer">
+        <button id="btn-new-session" class="btn btn-outline-light btn-sm btn-block">
+          + เริ่มคอร์ส / เซสชันใหม่
+        </button>
+        <a href="admin.html" class="admin-footer-link">🔐 สำหรับผู้ดูแลระบบ (Admin Login)</a>
+        <div class="version-note">Version 7.1 • Certificate of Completion</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <button id="btn-toggle-sidebar" class="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+        <div>
+          <h1 id="topbar-title" class="topbar-title">ห้องเรียนแชทอัจฉริยะ (AI Learning Coach)</h1>
+          <p class="topbar-sub">ผู้สอน: Dr. Narong Tomcharoen • Learn → Practice → Review → Test → Certificate</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-resume-banner" class="btn btn-gold btn-sm" hidden>ทำต่อจากที่ค้างไว้</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: CHAT LEARNING -->
+      <section class="tab-panel active" id="tab-chat">
+        <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+
+        <div class="chat-composer">
+          <div class="quick-actions" id="quick-actions"></div>
+          <form id="chat-form" class="composer-form">
+            <textarea
+              id="chat-input"
+              rows="1"
+              placeholder="พิมพ์คำตอบ คำถาม หรือหัวข้อที่ต้องการเรียน..."
+              autocomplete="off"
+            ></textarea>
+            <button type="submit" class="btn btn-primary" id="chat-send-btn">ส่ง</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 2: PUBLIC VERIFICATION (PDPA-safe: hides Email/Phone) -->
+      <section class="tab-panel" id="tab-verify">
+        <div class="verify-card">
+          <h2>ตรวจสอบเกียรติบัตร (Certificate Verification)</h2>
+          <p class="muted">กรอก <strong>Certificate ID</strong> รูปแบบ <code>NOA-YYYYMMDD-CODE-XXX</code> เพื่อตรวจสอบจากทะเบียนในเครื่อง หรือจาก Google Sheets Registry ที่เชื่อมต่อไว้</p>
+          <form id="verify-form" class="verify-form">
+            <input type="text" id="verify-input" placeholder="เช่น NOA-20261220-AFM6H-001" required />
+            <button type="submit" class="btn btn-primary">ตรวจสอบ</button>
+          </form>
+          <div id="verify-result" class="verify-result"></div>
+          <div class="disclaimer-box">
+            <strong>ข้อสงวนสิทธิ์ (Disclaimer):</strong> เกียรติบัตรทั้งหมดเป็น <em>Certificate of Completion</em> เพื่อรับรองการเรียนจบหลักสูตรของ Narong Online Academy เท่านั้น ไม่ใช่ปริญญาบัตร ใบอนุญาตประกอบวิชาชีพ หรือการรับรองจากหน่วยงานภาครัฐ
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden Certificate Canvas (native 16:9 rendering) -->
+  <canvas id="cert-canvas" hidden></canvas>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/template-data.js"></script>
+  <script src="js/certificate.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

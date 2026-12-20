@@ -1,0 +1,168 @@
+/**
+ * Narong Online Academy V7.1 — Multi-Provider AI Adapter
+ * Supports ALL models from Google Gemini and OpenAI (ChatGPT) via live model listing or custom model ID.
+ * Falls back gracefully to local content/dictionary when no API key is configured.
+ */
+window.NOA_AI = (function () {
+  const PRESET_MODELS = {
+    gemini: [
+      'gemini-3.8-flash',
+      'gemini-2.5-flash',
+      'gemini-2.5-pro',
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-lite'
+    ],
+    openai: [
+      'gpt-4o-mini',
+      'gpt-4o',
+      'gpt-4.1',
+      'gpt-4.1-mini',
+      'gpt-4.1-nano',
+      'o4-mini',
+      'o3-mini',
+      'o1'
+    ]
+  };
+
+  function getActiveConfig(override) {
+    const s = window.NOA_STORE ? window.NOA_STORE.getSettings() : {};
+    const cfg = Object.assign({
+      aiProvider: s.aiProvider || 'gemini',
+      geminiKey: s.geminiKey || '',
+      geminiModel: s.geminiModel || 'gemini-3.8-flash',
+      openaiKey: s.openaiKey || '',
+      openaiModel: s.openaiModel || 'gpt-4o-mini'
+    }, override || {});
+    return cfg;
+  }
+
+  function hasConfiguredProvider(override) {
+    const cfg = getActiveConfig(override);
+    if (cfg.aiProvider === 'none') return false;
+    return Boolean(cfg.geminiKey || cfg.openaiKey);
+  }
+
+  async function listModels(provider, apiKey) {
+    const key = String(apiKey || '').trim();
+    if (!key) throw new Error('กรุณากรอก API Key ก่อนดึงรายชื่อโมเดล');
+
+    if (provider === 'gemini') {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data?.error?.message || `Gemini API Error (${res.status})`);
+      }
+      const models = (data.models || [])
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(Boolean)
+        .sort();
+      return models;
+    }
+
+    if (provider === 'openai') {
+      const res = await fetch('https://api.openai.com/v1/models', {
+        headers: { 'Authorization': `Bearer ${key}` }
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data?.error?.message || `OpenAI API Error (${res.status})`);
+      }
+      const exclude = /(audio|realtime|tts|whisper|transcribe|embedding|moderation|dall-e|image|babbage|davinci|sora)/i;
+      const models = (data.data || [])
+        .map(m => String(m.id || ''))
+        .filter(id => /^(gpt-|o1|o3|o4|chatgpt-)/i.test(id) && !exclude.test(id))
+        .sort();
+      return models;
+    }
+
+    throw new Error('ไม่รองรับผู้ให้บริการนี้: ' + provider);
+  }
+
+  async function callGemini(prompt, apiKey, model) {
+    const cleanModel = String(model || 'gemini-3.8-flash').trim().replace(/^models\//, '');
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      }
+    );
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(data?.error?.message || `Gemini Error (${res.status})`);
+    }
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('Gemini ไม่ส่งข้อความตอบกลับ');
+    return String(text).trim();
+  }
+
+  async function callOpenAI(prompt, apiKey, model) {
+    const cleanModel = String(model || 'gpt-4o-mini').trim();
+    const isReasoning = /^(o1|o3|o4)/i.test(cleanModel);
+    const payload = {
+      model: cleanModel,
+      messages: [{ role: 'user', content: prompt }]
+    };
+    if (!isReasoning) {
+      payload.temperature = 0.4;
+    }
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(data?.error?.message || `OpenAI Error (${res.status})`);
+    }
+    const text = data?.choices?.[0]?.message?.content;
+    if (!text) throw new Error('OpenAI ไม่ส่งข้อความตอบกลับ');
+    return String(text).trim();
+  }
+
+  async function generateText(prompt, override) {
+    const cfg = getActiveConfig(override);
+    if (cfg.aiProvider === 'none') {
+      throw new Error('AI API ถูกปิดใช้งาน');
+    }
+
+    if (cfg.aiProvider === 'openai') {
+      if (cfg.openaiKey) return callOpenAI(prompt, cfg.openaiKey, cfg.openaiModel);
+      if (cfg.geminiKey) return callGemini(prompt, cfg.geminiKey, cfg.geminiModel);
+      throw new Error('ยังไม่ได้ตั้งค่า OpenAI API Key');
+    }
+
+    // Default: gemini (auto-fallback to OpenAI if only OpenAI key is set)
+    if (cfg.geminiKey) return callGemini(prompt, cfg.geminiKey, cfg.geminiModel);
+    if (cfg.openaiKey) return callOpenAI(prompt, cfg.openaiKey, cfg.openaiModel);
+    throw new Error('ยังไม่ได้ตั้งค่า Gemini API Key');
+  }
+
+  async function testConnection(override) {
+    const cfg = getActiveConfig(override);
+    const provider = cfg.aiProvider === 'openai' ? 'openai' : 'gemini';
+    const model = provider === 'openai' ? cfg.openaiModel : cfg.geminiModel;
+    try {
+      const reply = await generateText('Reply with strictly: OK', cfg);
+      return { ok: true, provider, model, reply };
+    } catch (err) {
+      return { ok: false, provider, model, error: err.message || String(err) };
+    }
+  }
+
+  return {
+    PRESET_MODELS,
+    getActiveConfig,
+    hasConfiguredProvider,
+    listModels,
+    generateText,
+    testConnection
+  };
+})();
