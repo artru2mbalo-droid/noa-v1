@@ -84,9 +84,14 @@
       </div>
     </aside>
 
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
     <main class="main-area">
       <header class="topbar">
-        <button id="btn-toggle-sidebar" class="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+        <button id="btn-toggle-sidebar" class="sidebar-toggle-btn" type="button" aria-label="เปิด-ปิดแถบเมนูด้านข้าง" aria-expanded="true" title="เปิด-ปิดแถบเมนูด้านข้าง">
+          <span class="toggle-icon">☰</span>
+          <span class="toggle-chevron" aria-hidden="true">▾</span>
+        </button>
         <div>
           <h1 id="topbar-title" class="topbar-title">แดชบอร์ด &amp; ฐานข้อมูลเกียรติบัตร (19 คอลัมน์)</h1>
           <p class="topbar-sub">เฉพาะผู้ดูแลระบบ (Admin) • จัดการข้อมูลผู้เรียน, สถานะเกียรติบัตร และ Google Sheets</p>

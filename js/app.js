@@ -200,11 +200,11 @@
     setState('COURSE_DESIGN');
 
     const catalogHtml = window.NOA_DATA.COURSES.map((c) => `
-      <div class="course-option">
-        <div class="co-code">${escapeHtml(c.courseCode)} • ${escapeHtml(c.level)}</div>
-        <div class="co-title">${escapeHtml(c.title)}</div>
-        <div class="co-meta">${escapeHtml(c.category)} • ${escapeHtml(c.duration)} • ข้อสอบ ${c.questions.length} ข้อ</div>
-      </div>
+      <li>
+        <span class="course-ref-code">${escapeHtml(c.courseCode)} • ${escapeHtml(c.level)}</span> —
+        <strong>${escapeHtml(c.title)}</strong>
+        <span class="course-ref-meta">(${escapeHtml(c.category)} • ${escapeHtml(c.duration)} • ข้อสอบ ${c.questions.length} ข้อ)</span>
+      </li>
     `).join('');
 
     const categoryOpts = window.NOA_DATA.SUBJECT_CATEGORIES.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
@@ -213,11 +213,11 @@
       <h3>ยินดีต้อนรับสู่ Narong Online Academy (V7.1)</h3>
       <p>ผมเป็น <strong>AI Learning Coach</strong> ที่จะดูแลคุณครบวงจรตั้งแต่: <em>เลือกวิชา → ออกแบบคอร์ส → เรียน → ฝึกปฏิบัติ → ทบทวน → สอบ → ยืนยันข้อมูล → ออกเกียรติบัตรทันที</em></p>
       <div class="chat-card wide">
-        <strong>เลือกจากคอร์สมาตรฐาน (พร้อมคลังข้อสอบครบชุด):</strong>
-        <div class="course-grid">${catalogHtml}</div>
+        <strong>ตัวอย่างหัวข้อคอร์สยอดนิยม (กรอกในแบบฟอร์มด้านล่างเพื่อออกแบบคอร์ส):</strong>
+        <ul class="course-ref-list">${catalogHtml}</ul>
       </div>
       <div class="chat-card wide">
-        <strong>หรือออกแบบคอร์สใหม่เฉพาะคุณ (ระบุข้อมูล 4 ข้อตาม V7.1):</strong>
+        <strong>ออกแบบคอร์สใหม่เฉพาะคุณ (ระบุข้อมูล 4 ข้อตาม V7.1):</strong>
         <form id="custom-course-form" class="form-grid">
           <label class="field">
             <span>1. หัวข้อวิชา (Subject) *</span>
@@ -945,12 +945,63 @@
     };
     $('#topbar-title').textContent = titles[tabName] || 'Narong Online Academy';
     $('#sidebar').classList.remove('open');
+    const backdrop = $('#sidebar-backdrop');
+    if (backdrop) backdrop.classList.remove('visible');
+  }
+
+  function initSidebarToggle() {
+    const shell = $('.app-shell');
+    const sidebar = $('#sidebar');
+    const toggleBtn = $('#btn-toggle-sidebar');
+    const backdrop = $('#sidebar-backdrop');
+    if (!shell || !sidebar || !toggleBtn) return;
+
+    const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+    const STORE_KEY = 'noa_sidebar_collapsed';
+
+    // Restore desktop collapsed preference
+    if (!isMobile() && localStorage.getItem(STORE_KEY) === '1') {
+      shell.classList.add('sidebar-collapsed');
+      toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    const closeMobile = () => {
+      sidebar.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('visible');
+      if (isMobile()) toggleBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    toggleBtn.addEventListener('click', () => {
+      if (isMobile()) {
+        const opening = !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', opening);
+        if (backdrop) backdrop.classList.toggle('visible', opening);
+        toggleBtn.setAttribute('aria-expanded', String(opening));
+      } else {
+        const collapsed = shell.classList.toggle('sidebar-collapsed');
+        localStorage.setItem(STORE_KEY, collapsed ? '1' : '0');
+        toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      }
+    });
+
+    if (backdrop) backdrop.addEventListener('click', closeMobile);
+
+    window.addEventListener('resize', () => {
+      if (!isMobile()) {
+        sidebar.classList.remove('open');
+        if (backdrop) backdrop.classList.remove('visible');
+        const collapsed = shell.classList.contains('sidebar-collapsed');
+        toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      } else {
+        toggleBtn.setAttribute('aria-expanded', String(sidebar.classList.contains('open')));
+      }
+    });
   }
 
   function init() {
     // Nav tabs
     $$('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-    $('#btn-toggle-sidebar').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+    initSidebarToggle();
 
     // Collapsible sidebar card dropdown toggles
     $$('.sidebar-card-toggle').forEach((btn) => {

@@ -85,11 +85,17 @@
       </div>
     </aside>
 
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
     <!-- Main Content -->
     <main class="main-area">
       <!-- Top Bar -->
       <header class="topbar">
-        <button id="btn-toggle-sidebar" class="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+        <button id="btn-toggle-sidebar" class="sidebar-toggle-btn" type="button" aria-label="เปิด-ปิดแถบเมนูด้านข้าง" aria-expanded="true" title="เปิด-ปิดแถบเมนูด้านข้าง">
+          <span class="toggle-icon">☰</span>
+          <span class="toggle-chevron" aria-hidden="true">▾</span>
+        </button>
         <div>
           <h1 id="topbar-title" class="topbar-title">ห้องเรียนแชทอัจฉริยะ (AI Learning Coach)</h1>
           <p class="topbar-sub">ผู้สอน: Dr. Narong Tomcharoen • Learn → Practice → Review → Test → Certificate</p>

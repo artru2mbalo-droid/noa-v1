@@ -42,6 +42,11 @@ html, body {
   grid-template-columns: 280px 1fr;
   height: 100vh;
   overflow: hidden;
+  transition: grid-template-columns 0.24s ease;
+}
+
+.app-shell.sidebar-collapsed {
+  grid-template-columns: 0px 1fr;
 }
 
 /* Sidebar */
@@ -53,7 +58,21 @@ html, body {
   padding: 18px 16px;
   gap: 14px;
   overflow-y: auto;
+  overflow-x: hidden;
   border-right: 2px solid rgba(201, 162, 75, 0.4);
+  transition: padding 0.24s ease, opacity 0.2s ease, border-color 0.24s ease;
+}
+
+.app-shell.sidebar-collapsed .sidebar {
+  padding-left: 0;
+  padding-right: 0;
+  border-right-color: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-backdrop {
+  display: none;
 }
 
 .brand {
@@ -370,14 +389,36 @@ html, body {
   margin-left: auto;
 }
 
-.mobile-menu-btn {
-  display: none;
+.mobile-menu-btn,
+.sidebar-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid var(--border);
   background: #fff;
-  border-radius: 8px;
+  color: var(--navy-900);
+  border-radius: 9px;
   padding: 6px 10px;
-  font-size: 18px;
+  font-size: 16px;
+  line-height: 1;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.sidebar-toggle-btn:hover {
+  background: var(--bg);
+  border-color: var(--gold-500);
+}
+
+.sidebar-toggle-btn .toggle-chevron {
+  font-size: 12px;
+  color: var(--gold-600);
+  transition: transform 0.22s ease;
+}
+
+.app-shell.sidebar-collapsed .sidebar-toggle-btn .toggle-chevron {
+  transform: rotate(-90deg);
 }
 
 .status-dot-wrap {
@@ -548,38 +589,28 @@ html, body {
   width: 100%;
 }
 
-.course-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-  margin-top: 10px;
+.course-ref-list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text);
+  font-size: 14px;
 }
 
-.course-option {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  text-align: left;
-  font-family: inherit;
+.course-ref-list li {
+  line-height: 1.5;
 }
 
-.course-option .co-code {
-  font-size: 11px;
+.course-ref-code {
   font-weight: 700;
   color: var(--gold-600);
 }
 
-.course-option .co-title {
-  font-weight: 700;
-  color: var(--navy-900);
-  font-size: 14.5px;
-  margin: 2px 0;
-}
-
-.course-option .co-meta {
-  font-size: 12px;
+.course-ref-meta {
   color: var(--muted);
+  font-size: 13px;
 }
 
 .form-grid {
@@ -1095,7 +1126,8 @@ html, body {
 
 /* Responsive */
 @media (max-width: 900px) {
-  .app-shell {
+  .app-shell,
+  .app-shell.sidebar-collapsed {
     grid-template-columns: 1fr;
   }
   .sidebar {
@@ -1105,13 +1137,27 @@ html, body {
     bottom: 0;
     width: 280px;
     z-index: 1000;
+    padding: 18px 16px !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
     transition: left 0.22s ease;
   }
   .sidebar.open {
     left: 0;
+    box-shadow: 8px 0 30px rgba(7, 22, 42, 0.35);
   }
-  .mobile-menu-btn {
-    display: inline-block;
+  .sidebar-backdrop.visible {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 22, 42, 0.45);
+    z-index: 999;
+  }
+  .app-shell.sidebar-collapsed .sidebar-toggle-btn .toggle-chevron {
+    transform: none;
+  }
+  .sidebar.open ~ .main-area .sidebar-toggle-btn .toggle-chevron {
+    transform: rotate(180deg);
   }
   .form-grid, .gate-grid {
     grid-template-columns: 1fr;

@@ -91,7 +91,56 @@
     };
     $('#topbar-title').textContent = titles[tabName] || 'Admin Portal';
     $('#sidebar').classList.remove('open');
+    const backdrop = $('#sidebar-backdrop');
+    if (backdrop) backdrop.classList.remove('visible');
     if (tabName === 'records') renderRecordsTab();
+  }
+
+  function initSidebarToggle() {
+    const shell = $('#admin-app');
+    const sidebar = $('#sidebar');
+    const toggleBtn = $('#btn-toggle-sidebar');
+    const backdrop = $('#sidebar-backdrop');
+    if (!shell || !sidebar || !toggleBtn) return;
+
+    const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+    const STORE_KEY = 'noa_admin_sidebar_collapsed';
+
+    if (!isMobile() && localStorage.getItem(STORE_KEY) === '1') {
+      shell.classList.add('sidebar-collapsed');
+      toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (isMobile()) {
+        const opening = !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', opening);
+        if (backdrop) backdrop.classList.toggle('visible', opening);
+        toggleBtn.setAttribute('aria-expanded', String(opening));
+      } else {
+        const collapsed = shell.classList.toggle('sidebar-collapsed');
+        localStorage.setItem(STORE_KEY, collapsed ? '1' : '0');
+        toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      }
+    });
+
+    if (backdrop) {
+      backdrop.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('visible');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (!isMobile()) {
+        sidebar.classList.remove('open');
+        if (backdrop) backdrop.classList.remove('visible');
+        toggleBtn.setAttribute('aria-expanded', String(!shell.classList.contains('sidebar-collapsed')));
+      } else {
+        toggleBtn.setAttribute('aria-expanded', String(sidebar.classList.contains('open')));
+      }
+    });
   }
 
   function getFilteredRecords() {
@@ -279,9 +328,9 @@
       showLogin();
     });
 
-    // Nav & mobile menu
+    // Nav & sidebar toggle (all devices)
     $$('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-    $('#btn-toggle-sidebar').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+    initSidebarToggle();
 
     // Search & filter
     $('#admin-search').addEventListener('input', renderRecordsTab);
