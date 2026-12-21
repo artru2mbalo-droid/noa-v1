@@ -199,12 +199,12 @@
     setQuickActions([]);
     setState('COURSE_DESIGN');
 
-    const catalogHtml = window.NOA_DATA.COURSES.map((c, idx) => `
-      <button type="button" class="course-option" data-idx="${idx}">
+    const catalogHtml = window.NOA_DATA.COURSES.map((c) => `
+      <div class="course-option">
         <div class="co-code">${escapeHtml(c.courseCode)} • ${escapeHtml(c.level)}</div>
         <div class="co-title">${escapeHtml(c.title)}</div>
         <div class="co-meta">${escapeHtml(c.category)} • ${escapeHtml(c.duration)} • ข้อสอบ ${c.questions.length} ข้อ</div>
-      </button>
+      </div>
     `).join('');
 
     const categoryOpts = window.NOA_DATA.SUBJECT_CATEGORIES.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
@@ -250,13 +250,6 @@
         </form>
       </div>
     `, (bubble) => {
-      bubble.querySelectorAll('.course-option').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const course = window.NOA_DATA.COURSES[Number(btn.dataset.idx)];
-          startCourse(course);
-        });
-      });
-
       const form = bubble.querySelector('#custom-course-form');
       form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -958,6 +951,16 @@
     // Nav tabs
     $$('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     $('#btn-toggle-sidebar').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+
+    // Collapsible sidebar card dropdown toggles
+    $$('.sidebar-card-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.sidebar-card');
+        if (!card) return;
+        const isCollapsed = card.classList.toggle('collapsed');
+        btn.setAttribute('aria-expanded', String(!isCollapsed));
+      });
+    });
 
     // New session
     $('#btn-new-session').addEventListener('click', () => {

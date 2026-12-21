@@ -166,6 +166,57 @@ html, body {
   font-weight: 600;
 }
 
+.sidebar-card-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+
+.sidebar-card-toggle .sidebar-card-title {
+  margin-bottom: 0;
+}
+
+.sidebar-chevron {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--gold-200);
+  transition: transform 0.24s ease;
+  flex-shrink: 0;
+}
+
+.sidebar-card.collapsed .sidebar-chevron {
+  transform: rotate(-90deg);
+}
+
+.sidebar-card-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.26s ease, opacity 0.22s ease, margin-top 0.26s ease;
+  margin-top: 10px;
+  opacity: 1;
+}
+
+.sidebar-card-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.sidebar-card.collapsed .sidebar-card-body {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+}
+
 .state-pill {
   display: inline-block;
   padding: 3px 9px;
@@ -509,16 +560,8 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
-  cursor: pointer;
-  transition: 0.16s ease;
   text-align: left;
   font-family: inherit;
-}
-
-.course-option:hover {
-  border-color: var(--gold-500);
-  box-shadow: 0 4px 12px rgba(201, 162, 75, 0.16);
-  transform: translateY(-1px);
 }
 
 .course-option .co-code {

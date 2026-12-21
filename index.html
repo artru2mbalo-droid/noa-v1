@@ -35,32 +35,46 @@
       </nav>
 
       <!-- Workflow State Machine -->
-      <section class="sidebar-card">
-        <div class="sidebar-card-title">สถานะการเรียน (V7.1 State)</div>
-        <div id="state-badge" class="state-pill">COURSE_DESIGN</div>
-        <ol class="state-stepper" id="state-stepper">
-          <li data-state="COURSE_DESIGN">ออกแบบคอร์ส</li>
-          <li data-state="LEARNING">กำลังเรียน</li>
-          <li data-state="REVIEW">ทบทวน / เลือกสอบ</li>
-          <li data-state="TESTING">ทำแบบทดสอบ</li>
-          <li data-state="PASSED">ผลสอบผ่าน (≥60%)</li>
-          <li data-state="DATA_CONFIRMED">ยืนยันข้อมูล 14 ฟิลด์</li>
-          <li data-state="CERTIFICATE_ISSUED">ออกเกียรติบัตรแล้ว</li>
-          <li data-state="RECORD_READY">เตรียมบันทึกข้อมูล</li>
-          <li data-state="RECORDED">บันทึกสำเร็จ</li>
-        </ol>
+      <section class="sidebar-card" id="state-card">
+        <button type="button" class="sidebar-card-toggle" aria-expanded="true" aria-controls="state-card-body">
+          <span class="sidebar-card-title">สถานะการเรียน (V7.1 State)</span>
+          <span class="sidebar-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="sidebar-card-body" id="state-card-body">
+          <div class="sidebar-card-inner">
+            <div id="state-badge" class="state-pill">COURSE_DESIGN</div>
+            <ol class="state-stepper" id="state-stepper">
+              <li data-state="COURSE_DESIGN">ออกแบบคอร์ส</li>
+              <li data-state="LEARNING">กำลังเรียน</li>
+              <li data-state="REVIEW">ทบทวน / เลือกสอบ</li>
+              <li data-state="TESTING">ทำแบบทดสอบ</li>
+              <li data-state="PASSED">ผลสอบผ่าน (≥60%)</li>
+              <li data-state="DATA_CONFIRMED">ยืนยันข้อมูล 14 ฟิลด์</li>
+              <li data-state="CERTIFICATE_ISSUED">ออกเกียรติบัตรแล้ว</li>
+              <li data-state="RECORD_READY">เตรียมบันทึกข้อมูล</li>
+              <li data-state="RECORDED">บันทึกสำเร็จ</li>
+            </ol>
+          </div>
+        </div>
       </section>
 
       <!-- Current Course Info -->
       <section class="sidebar-card" id="active-course-card" hidden>
-        <div class="sidebar-card-title">คอร์สปัจจุบัน</div>
-        <div id="active-course-code" class="course-code-badge"></div>
-        <div id="active-course-title" class="course-mini-title"></div>
-        <div id="active-course-meta" class="course-mini-meta"></div>
-        <div class="progress-wrap">
-          <div class="progress-bar" id="course-progress-bar" style="width: 0%"></div>
+        <button type="button" class="sidebar-card-toggle" aria-expanded="true" aria-controls="active-course-body">
+          <span class="sidebar-card-title">คอร์สปัจจุบัน</span>
+          <span class="sidebar-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="sidebar-card-body" id="active-course-body">
+          <div class="sidebar-card-inner">
+            <div id="active-course-code" class="course-code-badge"></div>
+            <div id="active-course-title" class="course-mini-title"></div>
+            <div id="active-course-meta" class="course-mini-meta"></div>
+            <div class="progress-wrap">
+              <div class="progress-bar" id="course-progress-bar" style="width: 0%"></div>
+            </div>
+            <div id="course-progress-text" class="progress-text">0%</div>
+          </div>
         </div>
-        <div id="course-progress-text" class="progress-text">0%</div>
       </section>
 
       <div class="sidebar-footer">
